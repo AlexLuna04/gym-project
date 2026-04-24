@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GymPro — Admin</title>
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <span>🏋️ GymPro</span><br>
+            <span class="rol-badge">ADMIN</span>
+        </div>
+        <nav>
+            <a href="#" class="active" onclick="mostrarSeccion('dashboard', event)"><span class="icon">📊</span> Dashboard</a>
+            <a href="#" onclick="mostrarSeccion('clientes', event)"><span class="icon">👥</span> Clientes</a>
+            <a href="#" onclick="mostrarSeccion('entrenadores', event)"><span class="icon">🏃</span> Entrenadores</a>
+            <a href="#" onclick="mostrarSeccion('clases', event)"><span class="icon">📅</span> Clases</a>
+            <a href="#" onclick="mostrarSeccion('membresias', event)"><span class="icon">🎫</span> Membresías</a>
+            <a href="#" onclick="mostrarSeccion('suscripciones', event)"><span class="icon">⏳</span> Suscripciones</a>
+            <a href="#" onclick="mostrarSeccion('pagos', event)"><span class="icon">💰</span> Pagos</a>
+            <a href="#" onclick="mostrarSeccion('salas', event)"><span class="icon">🏠</span> Salas</a>
+            <a href="#" onclick="mostrarSeccion('rutinas', event)"><span class="icon">💪</span> Rutinas</a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-name" id="nombreUsuario"></div>
+            <button class="btn-logout" id="btnLogout">Cerrar sesión</button>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <!-- DASHBOARD -->
+        <section id="sec-dashboard">
+            <div class="topbar"><h2>Dashboard</h2></div>
+            <div class="stats-grid" id="statsGrid"><div class="loading">Cargando...</div></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-top:1.5rem">
+                <div class="card">
+                    <div class="card-header"><h3>🏆 Clases más populares</h3></div>
+                    <div class="card-body" id="clasesPopulares"></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h3>🎫 Membresías más vendidas</h3></div>
+                    <div class="card-body" id="membresiasPopulares"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CLIENTES -->
+        <section id="sec-clientes" style="display:none">
+            <div class="topbar"><h2>Clientes</h2></div>
+            <div id="msgClientes"></div>
+            <div class="card">
+                <div class="card-body">
+                    <table>
+                        <thead><tr><th>Nombre</th><th>Correo</th><th>Objetivo</th><th>Clases</th><th>Acciones</th></tr></thead>
+                        <tbody id="tablaClientes"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ENTRENADORES -->
+        <section id="sec-entrenadores" style="display:none">
+            <div class="topbar">
+                <h2>Entrenadores</h2>
+                <button class="btn btn-blue" onclick="abrirModalEntrenador()">+ Nuevo entrenador</button>
+            </div>
+            <div id="msgEntrenadores"></div>
+            <div class="card">
+                <div class="card-body">
+                    <table>
+                        <thead><tr><th>Nombre</th><th>Correo</th><th>Especialidad</th><th>Clases asignadas</th></tr></thead>
+                        <tbody id="tablaEntrenadores"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- CLASES -->
+        <section id="sec-clases" style="display:none">
+            <div class="topbar">
+                <h2>Clases Programadas</h2>
+                <button class="btn btn-blue" onclick="abrirModalClase()">+ Programar clase</button>
+            </div>
+            <div id="msgClases"></div>
+            <div id="clasesGrid" class="clases-grid"><div class="loading">Cargando...</div></div>
+        </section>
+
+        <!-- MEMBRESÍAS -->
+        <section id="sec-membresias" style="display:none">
+            <div class="topbar">
+                <h2>Membresías</h2>
+                <button class="btn btn-blue" onclick="abrirModalMembresia()">+ Nueva membresía</button>
+            </div>
+            <div id="msgMembresias"></div>
+            <div class="card">
+                <div class="card-body">
+                    <table>
+                        <thead><tr><th>Nombre</th><th>Precio</th><th>Duración</th><th>Suscritos</th></tr></thead>
+                        <tbody id="tablaMembresias"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- SUSCRIPCIONES PENDIENTES -->
+        <section id="sec-suscripciones" style="display:none">
+            <div class="topbar">
+                <h2>Suscripciones Pendientes de Pago</h2>
+                <button class="btn btn-green" onclick="expirarSuscripciones()">Expirar vencidas</button>
+            </div>
+            <div id="msgSuscripciones"></div>
+            <div class="card">
+                <div class="card-body">
+                    <table>
+                        <thead><tr><th>Cliente</th><th>Membresía</th><th>Inicio</th><th>Fin</th><th>Estado</th><th>Acciones</th></tr></thead>
+                        <tbody id="tablaSuscripciones"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAGOS -->
+        <section id="sec-pagos" style="display:none">
+            <div class="topbar"><h2>Historial de Pagos</h2></div>
+            <div class="card">
+                <div class="card-body">
+                    <table>
+                        <thead><tr><th>Cliente</th><th>Membresía</th><th>Monto</th><th>Fecha</th></tr></thead>
+                        <tbody id="tablaPagos"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- SALAS -->
+        <section id="sec-salas" style="display:none">
+            <div class="topbar"><h2>Salas y Equipamiento</h2></div>
+            <div id="salasContenido"></div>
+        </section>
+
+        <!-- RUTINAS -->
+        <section id="sec-rutinas" style="display:none">
+            <div class="topbar"><h2>Rutinas</h2></div>
+            <div class="card">
+                <div class="card-body">
+                    <table>
+                        <thead><tr><th>Nombre</th><th>Descripción</th><th>Entrenador</th></tr></thead>
+                        <tbody id="tablaRutinas"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<!-- Modal: nueva clase programada -->
+<div class="modal-overlay" id="modalClase" style="display:none">
+    <div class="modal">
+        <h3>Programar Clase</h3>
+        <div id="msgModalClase"></div>
+        <div class="form-group"><label>Clase</label><select id="selClase"></select></div>
+        <div class="form-group"><label>Sala</label><select id="selSala"></select></div>
+        <div class="form-group"><label>Entrenador</label><select id="selEntrenador"></select></div>
+        <div class="form-group"><label>Días (ej: Lunes y Miércoles)</label><input type="text" id="inputDias" placeholder="Lunes y Miércoles"></div>
+        <div class="form-group"><label>Hora</label><input type="time" id="inputHora"></div>
+        <div class="form-group"><label>Capacidad</label><input type="number" id="inputCap" value="25"></div>
+        <div style="display:flex;gap:.75rem;margin-top:1rem">
+            <button class="btn btn-blue" style="flex:1" onclick="guardarClase()">Guardar</button>
+            <button class="btn btn-red"  style="flex:1" onclick="cerrarModales()">Cancelar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: nueva membresía -->
+<div class="modal-overlay" id="modalMembresia" style="display:none">
+    <div class="modal">
+        <h3>Nueva Membresía</h3>
+        <div id="msgModalMembresia"></div>
+        <div class="form-group"><label>ID Membresía</label><input type="number" id="inputIdMem"></div>
+        <div class="form-group"><label>Nombre</label><input type="text" id="inputNomMem"></div>
+        <div class="form-group"><label>Precio</label><input type="number" id="inputPrecMem"></div>
+        <div class="form-group"><label>Duración (días)</label><input type="number" id="inputDurMem"></div>
+        <div style="display:flex;gap:.75rem;margin-top:1rem">
+            <button class="btn btn-blue" style="flex:1" onclick="guardarMembresia()">Guardar</button>
+            <button class="btn btn-red"  style="flex:1" onclick="cerrarModales()">Cancelar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: nuevo entrenador -->
+<div class="modal-overlay" id="modalEntrenador" style="display:none">
+    <div class="modal">
+        <h3>Nuevo Entrenador</h3>
+        <div id="msgModalEntrenador"></div>
+        <div class="form-group"><label>Nombre</label><input type="text" id="inputNomEnt"></div>
+        <div class="form-group"><label>Apellido</label><input type="text" id="inputApeEnt"></div>
+        <div class="form-group"><label>Correo</label><input type="email" id="inputCorEnt"></div>
+        <div class="form-group"><label>Contraseña</label><input type="password" id="inputPassEnt"></div>
+        <div class="form-group"><label>Especialidad</label><input type="text" id="inputEspEnt"></div>
+        <div style="display:flex;gap:.75rem;margin-top:1rem">
+            <button class="btn btn-blue" style="flex:1" onclick="guardarEntrenador()">Guardar</button>
+            <button class="btn btn-red"  style="flex:1" onclick="cerrarModales()">Cancelar</button>
+        </div>
+    </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+requireAuth('admin');
+
+function mostrarSeccion(nombre, e) {
+    if(e) e.preventDefault();
+    document.querySelectorAll('main > section').forEach(s => s.style.display = 'none');
+    document.getElementById('sec-' + nombre).style.display = 'block';
+    document.querySelectorAll('.sidebar nav a').forEach(a => a.classList.remove('active'));
+    if(e) e.target.closest('a').classList.add('active');
+    const fn = { dashboard: cargarDashboard, clientes: cargarClientes, entrenadores: cargarEntrenadores,
+                 clases: cargarClases, membresias: cargarMembresias, suscripciones: cargarSuscripciones,
+                 pagos: cargarPagos, salas: cargarSalas, rutinas: cargarRutinas };
+    if(fn[nombre]) fn[nombre]();
+}
+
+// ── Dashboard ────────────────────────────────────────────────────────────────
+async function cargarDashboard() {
+    try {
+        const data = await apiFetch('/dashboard/admin');
+        const r = data.resumen;
+        document.getElementById('statsGrid').innerHTML = `
+            <div class="stat-card"><div class="stat-label">Total clientes</div><div class="stat-value">${r.total_clientes}</div></div>
+            <div class="stat-card"><div class="stat-label">Entrenadores</div><div class="stat-value">${r.total_entrenadores}</div></div>
+            <div class="stat-card"><div class="stat-label">Clases programadas</div><div class="stat-value">${r.total_clases}</div></div>
+            <div class="stat-card"><div class="stat-label">Ingresos totales</div><div class="stat-value" style="font-size:1.3rem">${formatMoneda(r.ingresos_total)}</div></div>
+            <div class="stat-card"><div class="stat-label">Pendientes de pago</div><div class="stat-value" style="color:#d97706">${r.pendientes_pago}</div></div>
+        `;
+        document.getElementById('clasesPopulares').innerHTML = data.clases_populares.length === 0
+            ? '<p class="text-muted">Sin datos aún.</p>'
+            : data.clases_populares.map(c => `
+                <div style="display:flex;justify-content:space-between;padding:.5rem 0;border-bottom:1px solid var(--border)">
+                    <span>${c.nombre_clase}</span>
+                    <span class="badge badge-blue">${c.total_inscritos} inscritos</span>
+                </div>`).join('');
+        document.getElementById('membresiasPopulares').innerHTML = data.membresias_populares.length === 0
+            ? '<p class="text-muted">Sin datos aún.</p>'
+            : data.membresias_populares.map(m => `
+                <div style="display:flex;justify-content:space-between;padding:.5rem 0;border-bottom:1px solid var(--border)">
+                    <span>${m.nombre_membresia}</span>
+                    <span class="badge badge-green">${m.total_suscritos} suscritos</span>
+                </div>`).join('');
+    } catch(e) {
+        document.getElementById('statsGrid').innerHTML = `<div class="error-msg">${e.message}</div>`;
+    }
+}
+
+// ── Clientes ─────────────────────────────────────────────────────────────────
+async function cargarClientes() {
+    const tbody = document.getElementById('tablaClientes');
+    try {
+        const data = await apiFetch('/clientes');
+        tbody.innerHTML = data.map(c => `
+            <tr>
+                <td>${c.nombre} ${c.apellido}</td>
+                <td>${c.correo}</td>
+                <td>${c.objetivo || '-'}</td>
+                <td>${c.total_clases || 0}</td>
+                <td><button class="btn btn-sm btn-blue" onclick="verDetalleCliente(${c.id_cliente}, '${c.nombre} ${c.apellido}')">Ver detalle</button></td>
+            </tr>`).join('');
+    } catch(e) {
+        tbody.innerHTML = `<tr><td colspan="5" class="error-msg">${e.message}</td></tr>`;
+    }
+}
+
+async function verDetalleCliente(id, nombre) {
+    try {
+        const [membresia, historial, rutina] = await Promise.all([
+            apiFetch(`/clientes/${id}/membresia`),
+            apiFetch(`/clientes/${id}/historial`),
+            apiFetch(`/clientes/${id}/rutina`)
+        ]);
+        const membStr = membresia.length > 0
+            ? `<span class="badge badge-green">${membresia[0].nombre_membresia}</span> — vence ${formatFecha(membresia[0].fecha_fin)}`
+            : '<span class="badge badge-red">Sin membresía activa</span>';
+        const rutStr = rutina ? `${rutina.nombre_rutina} (${rutina.entrenador_nombre})` : 'Sin rutina asignada';
+        const clasesStr = historial.length === 0 ? 'Sin clases inscritas'
+            : historial.map(h => `${h.nombre_clase} — ${h.dias_clase} ${h.hora_clase} [${h.estado_inscripcion}]`).join('<br>');
+        alert(`👤 ${nombre}\n\nMembresía: ${membresia.length > 0 ? membresia[0].nombre_membresia + ' (vence ' + formatFecha(membresia[0].fecha_fin) + ')' : 'Sin membresía activa'}\n\nRutina: ${rutStr}\n\nClases:\n${historial.map(h => `• ${h.nombre_clase} ${h.dias_clase}`).join('\n') || 'Ninguna'}`);
+    } catch(e) { alert('Error: ' + e.message); }
+}
+
+// ── Entrenadores ─────────────────────────────────────────────────────────────
+async function cargarEntrenadores() {
+    const tbody = document.getElementById('tablaEntrenadores');
+    try {
+        const data = await apiFetch('/entrenadores');
+        tbody.innerHTML = data.map(e => `
+            <tr>
+                <td>${e.nombre} ${e.apellido}</td>
+                <td>${e.correo}</td>
+                <td>${e.especialidad || '-'}</td>
+                <td>${e.clases_asignadas || 0}</td>
+            </tr>`).join('');
+    } catch(e) {
+        tbody.innerHTML = `<tr><td colspan="4" class="error-msg">${e.message}</td></tr>`;
+    }
+}
+
+function abrirModalEntrenador() { document.getElementById('modalEntrenador').style.display = 'flex'; }
+
+async function guardarEntrenador() {
+    const body = {
+        nombre: document.getElementById('inputNomEnt').value,
+        apellido: document.getElementById('inputApeEnt').value,
+        correo: document.getElementById('inputCorEnt').value,
+        password: document.getElementById('inputPassEnt').value,
+        especialidad: document.getElementById('inputEspEnt').value
+    };
+    try {
+        await apiFetch('/auth/registro-entrenador', { method: 'POST', body });
+        cerrarModales();
+        mostrarMensaje('msgEntrenadores', '✅ Entrenador registrado.', 'success');
+        cargarEntrenadores();
+    } catch(e) { mostrarMensaje('msgModalEntrenador', e.message, 'error'); }
+}
+
+// ── Clases ───────────────────────────────────────────────────────────────────
+async function cargarClases() {
+    const grid = document.getElementById('clasesGrid');
+    try {
+        const data = await apiFetch('/clases/programadas');
+        grid.innerHTML = data.length === 0
+            ? '<p class="text-muted">No hay clases programadas.</p>'
+            : data.map(c => `
+                <div class="clase-card">
+                    <h4>${c.nombre_clase}</h4>
+                    <span class="badge badge-blue">${c.especialidad_clase || 'General'}</span>
+                    <div class="clase-meta">📅 ${c.dias_clase} a las ${c.hora_clase}</div>
+                    <div class="clase-meta">🏠 ${c.nombre_sala}</div>
+                    <div class="clase-meta">👤 ${c.entrenador}</div>
+                    <div class="clase-meta">👥 ${c.inscritos}/${c.capacidad} inscritos</div>
+                    <div class="clase-actions">
+                        <button class="btn btn-sm btn-red" onclick="eliminarClase(${c.id_clase}, ${c.id_sala}, '${c.dias_clase}', '${c.hora_clase}')">Eliminar</button>
+                    </div>
+                </div>`).join('');
+    } catch(e) { grid.innerHTML = `<div class="error-msg">${e.message}</div>`; }
+}
+
+async function abrirModalClase() {
+    document.getElementById('modalClase').style.display = 'flex';
+    const [clases, salas, entrenadores] = await Promise.all([
+        apiFetch('/clases'), apiFetch('/salas'), apiFetch('/entrenadores')
+    ]);
+    document.getElementById('selClase').innerHTML = clases.map(c =>
+        `<option value="${c.id_clase}">${c.nombre_clase}</option>`).join('');
+    document.getElementById('selSala').innerHTML = salas.map(s =>
+        `<option value="${s.id_sala}">${s.nombre_sala}</option>`).join('');
+    document.getElementById('selEntrenador').innerHTML = entrenadores.map(e =>
+        `<option value="${e.id_entrenador}">${e.nombre} ${e.apellido}</option>`).join('');
+}
+
+async function guardarClase() {
+    try {
+        await apiFetch('/clases/programadas', { method: 'POST', body: {
+            id_clase:      document.getElementById('selClase').value,
+            id_sala:       document.getElementById('selSala').value,
+            id_entrenador: document.getElementById('selEntrenador').value,
+            dias_clase:    document.getElementById('inputDias').value,
+            hora_clase:    document.getElementById('inputHora').value,
+            capacidad:     document.getElementById('inputCap').value
+        }});
+        cerrarModales();
+        mostrarMensaje('msgClases', '✅ Clase programada.', 'success');
+        cargarClases();
+    } catch(e) { mostrarMensaje('msgModalClase', e.message, 'error'); }
+}
+
+async function eliminarClase(id_clase, id_sala, dias, hora) {
+    if (!confirm('¿Eliminar esta clase programada?')) return;
+    try {
+        await apiFetch('/clases/programadas', { method: 'DELETE', body: { id_clase, id_sala, dias_clase: dias, hora_clase: hora }});
+        mostrarMensaje('msgClases', '✅ Clase eliminada.', 'success');
+        cargarClases();
+    } catch(e) { alert(e.message); }
+}
+
+// ── Membresías ────────────────────────────────────────────────────────────────
+async function cargarMembresias() {
+    const tbody = document.getElementById('tablaMembresias');
+    try {
+        const [mem, pop] = await Promise.all([apiFetch('/membresias'), apiFetch('/membresias/populares')]);
+        const popMap = {};
+        pop.forEach(p => popMap[p.nombre_membresia] = p.total_suscritos);
+        tbody.innerHTML = mem.map(m => `
+            <tr>
+                <td>${m.nombre_membresia}</td>
+                <td>${formatMoneda(m.precio_membresia)}</td>
+                <td>${m.duracion_dias} días</td>
+                <td>${popMap[m.nombre_membresia] || 0}</td>
+            </tr>`).join('');
+    } catch(e) {
+        tbody.innerHTML = `<tr><td colspan="4" class="error-msg">${e.message}</td></tr>`;
+    }
+}
+
+function abrirModalMembresia() { document.getElementById('modalMembresia').style.display = 'flex'; }
+
+async function guardarMembresia() {
+    try {
+        await apiFetch('/membresias', { method: 'POST', body: {
+            id_membresia:    document.getElementById('inputIdMem').value,
+            nombre_membresia:document.getElementById('inputNomMem').value,
+            precio_membresia:document.getElementById('inputPrecMem').value,
+            duracion_dias:   document.getElementById('inputDurMem').value
+        }});
+        cerrarModales();
+        mostrarMensaje('msgMembresias', '✅ Membresía creada.', 'success');
+        cargarMembresias();
+    } catch(e) { mostrarMensaje('msgModalMembresia', e.message, 'error'); }
+}
+
+// ── Suscripciones pendientes ──────────────────────────────────────────────────
+async function cargarSuscripciones() {
+    const tbody = document.getElementById('tablaSuscripciones');
+    try {
+        const data = await apiFetch('/suscripciones/pendientes');
+        tbody.innerHTML = data.length === 0
+            ? '<tr><td colspan="6" class="text-muted" style="text-align:center;padding:2rem">No hay suscripciones pendientes.</td></tr>'
+            : data.map(s => `
+                <tr>
+                    <td>${s.cliente}</td>
+                    <td>${s.nombre_membresia}</td>
+                    <td>${formatFecha(s.fecha_inicio)}</td>
+                    <td>${formatFecha(s.fecha_fin)}</td>
+                    <td><span class="badge badge-gray">${s.estado}</span></td>
+                    <td>
+                        <button class="btn btn-sm btn-green" onclick="activar(${s.id_cliente}, ${s.id_membresia})">Activar</button>
+                    </td>
+                </tr>`).join('');
+    } catch(e) {
+        tbody.innerHTML = `<tr><td colspan="6" class="error-msg">${e.message}</td></tr>`;
+    }
+}
+
+async function activar(id_cliente, id_membresia) {
+    try {
+        await apiFetch('/suscripciones/activar', { method: 'PUT', body: { id_cliente, id_membresia }});
+        mostrarMensaje('msgSuscripciones', '✅ Suscripción activada.', 'success');
+        cargarSuscripciones();
+    } catch(e) { alert(e.message); }
+}
+
+async function expirarSuscripciones() {
+    try {
+        await apiFetch('/suscripciones/expirar', { method: 'PUT', body: {}});
+        mostrarMensaje('msgSuscripciones', '✅ Suscripciones vencidas actualizadas.', 'success');
+        cargarSuscripciones();
+    } catch(e) { alert(e.message); }
+}
+
+// ── Pagos ─────────────────────────────────────────────────────────────────────
+async function cargarPagos() {
+    const tbody = document.getElementById('tablaPagos');
+    try {
+        const data = await apiFetch('/pagos');
+        tbody.innerHTML = data.length === 0
+            ? '<tr><td colspan="4" class="text-muted" style="text-align:center;padding:2rem">Sin pagos registrados.</td></tr>'
+            : data.map(p => `
+                <tr>
+                    <td>${p.cliente}</td>
+                    <td>${p.nombre_membresia}</td>
+                    <td>${formatMoneda(p.monto)}</td>
+                    <td>${formatFecha(p.fecha_pago)}</td>
+                </tr>`).join('');
+    } catch(e) {
+        tbody.innerHTML = `<tr><td colspan="4" class="error-msg">${e.message}</td></tr>`;
+    }
+}
+
+// ── Salas ─────────────────────────────────────────────────────────────────────
+async function cargarSalas() {
+    const cont = document.getElementById('salasContenido');
+    try {
+        const salas = await apiFetch('/salas');
+        cont.innerHTML = salas.map(s => `
+            <div class="card" style="margin-bottom:1rem">
+                <div class="card-header">
+                    <h3>🏠 ${s.nombre_sala}</h3>
+                    <span class="text-muted">${s.ubicacion || ''}</span>
+                </div>
+                <div class="card-body">
+                    ${s.equipos.length === 0
+                        ? '<p class="text-muted">Sin equipos registrados.</p>'
+                        : `<table><thead><tr><th>Máquina</th><th>Marca</th><th>Último mantenimiento</th></tr></thead>
+                           <tbody>${s.equipos.map(eq =>
+                               `<tr><td>${eq.nombre_maquina}</td><td>${eq.marca||'-'}</td><td>${formatFecha(eq.fecha_mantenimiento)}</td></tr>`
+                           ).join('')}</tbody></table>`
+                    }
+                </div>
+            </div>`).join('');
+    } catch(e) { cont.innerHTML = `<div class="error-msg">${e.message}</div>`; }
+}
+
+// ── Rutinas ───────────────────────────────────────────────────────────────────
+async function cargarRutinas() {
+    const tbody = document.getElementById('tablaRutinas');
+    try {
+        const data = await apiFetch('/rutinas');
+        tbody.innerHTML = data.length === 0
+            ? '<tr><td colspan="3" class="text-muted" style="text-align:center;padding:2rem">Sin rutinas creadas.</td></tr>'
+            : data.map(r => `
+                <tr>
+                    <td>${r.nombre_rutina}</td>
+                    <td>${r.descripcion_rutina || '-'}</td>
+                    <td>${r.entrenador}</td>
+                </tr>`).join('');
+    } catch(e) {
+        tbody.innerHTML = `<tr><td colspan="3" class="error-msg">${e.message}</td></tr>`;
+    }
+}
+
+function cerrarModales() {
+    document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
+}
+
+cargarDashboard();
+</script>
+</body>
+</html>

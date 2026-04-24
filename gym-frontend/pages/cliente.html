@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GymPro — Mi Área</title>
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <span>🏋️ GymPro</span><br>
+            <span class="rol-badge">CLIENTE</span>
+        </div>
+        <nav>
+            <a href="#" class="active" onclick="mostrarSeccion('horario', event)"><span class="icon">📅</span> Horario de clases</a>
+            <a href="#" onclick="mostrarSeccion('misclases', event)"><span class="icon">✅</span> Mis clases</a>
+            <a href="#" onclick="mostrarSeccion('rutina', event)"><span class="icon">💪</span> Mi rutina</a>
+            <a href="#" onclick="mostrarSeccion('membresia', event)"><span class="icon">🎫</span> Mi membresía</a>
+            <a href="#" onclick="mostrarSeccion('topclases', event)"><span class="icon">🏆</span> Mis favoritas</a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-name" id="nombreUsuario"></div>
+            <button class="btn-logout" id="btnLogout">Cerrar sesión</button>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <!-- HORARIO -->
+        <section id="sec-horario">
+            <div class="topbar"><h2>Horario de Clases</h2></div>
+            <div id="msgHorario"></div>
+            <div id="horarioGrid" class="clases-grid"><div class="loading">Cargando...</div></div>
+        </section>
+
+        <!-- MIS CLASES -->
+        <section id="sec-misclases" style="display:none">
+            <div class="topbar"><h2>Mis Clases Inscritas</h2></div>
+            <div id="msgMisClases"></div>
+            <div class="card">
+                <div class="card-body">
+                    <table>
+                        <thead><tr><th>Clase</th><th>Días</th><th>Hora</th><th>Sala</th><th>Estado</th><th>Acción</th></tr></thead>
+                        <tbody id="tablaMisClases"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- MI RUTINA -->
+        <section id="sec-rutina" style="display:none">
+            <div class="topbar"><h2>Mi Rutina Asignada</h2></div>
+            <div id="rutinaContenido"></div>
+        </section>
+
+        <!-- MI MEMBRESÍA -->
+        <section id="sec-membresia" style="display:none">
+            <div class="topbar"><h2>Mi Membresía</h2></div>
+            <div id="membresiaContenido"></div>
+            <div style="margin-top:2rem">
+                <div class="card">
+                    <div class="card-header"><h3>Membresías disponibles</h3></div>
+                    <div class="card-body">
+                        <table>
+                            <thead><tr><th>Nombre</th><th>Precio</th><th>Duración</th><th>Acción</th></tr></thead>
+                            <tbody id="tablaMembresiasDisp"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TOP CLASES -->
+        <section id="sec-topclases" style="display:none">
+            <div class="topbar"><h2>Mis Clases Favoritas</h2></div>
+            <div class="card">
+                <div class="card-body">
+                    <table>
+                        <thead><tr><th>Clase</th><th>Veces inscrito</th></tr></thead>
+                        <tbody id="tablaTopClases"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<!-- Modal: solicitar membresía -->
+<div class="modal-overlay" id="modalSolicitar" style="display:none">
+    <div class="modal">
+        <h3>Solicitar Membresía</h3>
+        <div id="msgModalSolicitar"></div>
+        <input type="hidden" id="idMemSolicitar">
+        <div class="form-group"><label>Membresía seleccionada</label><input type="text" id="nomMemSolicitar" disabled></div>
+        <div class="form-group"><label>Fecha inicio</label><input type="date" id="inputFechaIni"></div>
+        <div class="form-group"><label>Fecha fin</label><input type="date" id="inputFechaFin"></div>
+        <p class="text-muted" style="font-size:0.8rem;margin-bottom:1rem">⚠️ Tu solicitud quedará en estado "pendiente de pago" hasta que el administrador la active.</p>
+        <div style="display:flex;gap:.75rem">
+            <button class="btn btn-blue" style="flex:1" onclick="confirmarSolicitud()">Solicitar</button>
+            <button class="btn btn-red"  style="flex:1" onclick="cerrarModales()">Cancelar</button>
+        </div>
+    </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+const usuario = requireAuth('cliente');
+const ID_CLIENTE = usuario ? usuario.id : null;
+
+function mostrarSeccion(nombre, e) {
+    if(e) e.preventDefault();
+    document.querySelectorAll('main > section').forEach(s => s.style.display = 'none');
+    document.getElementById('sec-' + nombre).style.display = 'block';
+    document.querySelectorAll('.sidebar nav a').forEach(a => a.classList.remove('active'));
+    if(e) e.target.closest('a').classList.add('active');
+    const fn = { horario: cargarHorario, misclases: cargarMisClases,
+                 rutina: cargarRutina, membresia: cargarMembresia, topclases: cargarTopClases };
+    if(fn[nombre]) fn[nombre]();
+}
+
+// ── Horario ───────────────────────────────────────────────────────────────────
+async function cargarHorario() {
+    const grid = document.getElementById('horarioGrid');
+    try {
+        const clases = await apiFetch('/clases/programadas');
+        if(clases.length === 0) { grid.innerHTML = '<p class="text-muted">No hay clases programadas aún.</p>'; return; }
+        grid.innerHTML = clases.map(c => {
+            const llena = parseInt(c.inscritos) >= parseInt(c.capacidad);
+            return `
+            <div class="clase-card" style="border-left-color:${llena ? '#dc2626' : '#2563eb'}">
+                <h4>${c.nombre_clase}</h4>
+                <span class="badge ${llena ? 'badge-red' : 'badge-green'}">${llena ? 'Sin cupo' : 'Disponible'}</span>
+                <div class="clase-meta">📅 ${c.dias_clase}</div>
+                <div class="clase-meta">🕐 ${c.hora_clase}</div>
+                <div class="clase-meta">🏠 ${c.nombre_sala}</div>
+                <div class="clase-meta">👤 ${c.entrenador}</div>
+                <div class="clase-meta">👥 ${c.inscritos}/${c.capacidad} inscritos</div>
+                <div class="clase-actions">
+                    ${!llena
+                        ? `<button class="btn btn-sm btn-blue"
+                             onclick="inscribirse(${c.id_clase}, ${c.id_sala}, '${c.dias_clase}', '${c.hora_clase}')">
+                             Inscribirme</button>`
+                        : `<button class="btn btn-sm" disabled style="opacity:.5">Sin cupo</button>`
+                    }
+                </div>
+            </div>`;
+        }).join('');
+    } catch(e) {
+        grid.innerHTML = `<div class="error-msg">${e.message}</div>`;
+    }
+}
+
+async function inscribirse(id_clase, id_sala, dias_clase, hora_clase) {
+    try {
+        await apiFetch('/inscripciones', { method: 'POST', body: { id_clase, id_sala, dias_clase, hora_clase } });
+        mostrarMensaje('msgHorario', '✅ ¡Inscripción exitosa!', 'success');
+        cargarHorario();
+    } catch(e) {
+        mostrarMensaje('msgHorario', '❌ ' + e.message, 'error');
+    }
+}
+
+// ── Mis clases ────────────────────────────────────────────────────────────────
+async function cargarMisClases() {
+    const tbody = document.getElementById('tablaMisClases');
+    try {
+        const data = await apiFetch('/inscripciones/mis-clases');
+        tbody.innerHTML = data.length === 0
+            ? '<tr><td colspan="6" class="text-muted" style="text-align:center;padding:2rem">No tienes clases inscritas.</td></tr>'
+            : data.map(c => `
+                <tr>
+                    <td><strong>${c.nombre_clase}</strong></td>
+                    <td>${c.dias_clase}</td>
+                    <td>${c.hora_clase}</td>
+                    <td>${c.nombre_sala}</td>
+                    <td><span class="badge ${c.estado_inscripcion === 'inscrito' ? 'badge-green' : 'badge-gray'}">${c.estado_inscripcion}</span></td>
+                    <td>
+                        ${c.estado_inscripcion === 'inscrito'
+                            ? `<button class="btn btn-sm btn-red"
+                                 onclick="cancelar(${c.id_clase}, ${c.id_sala}, '${c.dias_clase}', '${c.hora_clase}')">
+                                 Cancelar</button>`
+                            : '-'}
+                    </td>
+                </tr>`).join('');
+    } catch(e) {
+        tbody.innerHTML = `<tr><td colspan="6" class="error-msg">${e.message}</td></tr>`;
+    }
+}
+
+async function cancelar(id_clase, id_sala, dias_clase, hora_clase) {
+    if(!confirm('¿Cancelar esta inscripción?')) return;
+    try {
+        await apiFetch('/inscripciones/cancelar', { method: 'PUT', body: { id_clase, id_sala, dias_clase, hora_clase } });
+        mostrarMensaje('msgMisClases', '✅ Inscripción cancelada.', 'success');
+        cargarMisClases();
+    } catch(e) { alert(e.message); }
+}
+
+// ── Mi rutina ─────────────────────────────────────────────────────────────────
+async function cargarRutina() {
+    const cont = document.getElementById('rutinaContenido');
+    try {
+        const rutina = await apiFetch(`/clientes/${ID_CLIENTE}/rutina`);
+        if(!rutina) {
+            cont.innerHTML = `<div class="card"><div class="card-body">
+                <p class="text-muted">No tienes una rutina asignada aún. Habla con tu entrenador.</p>
+            </div></div>`;
+            return;
+        }
+        cont.innerHTML = `
+            <div class="card">
+                <div class="card-header">
+                    <h3>💪 ${rutina.nombre_rutina}</h3>
+                    <span class="text-muted">Entrenador: ${rutina.entrenador_nombre}</span>
+                </div>
+                <div class="card-body">
+                    <p style="color:var(--text-muted);margin-bottom:1rem">${rutina.descripcion_rutina || 'Sin descripción.'}</p>
+                </div>
+            </div>`;
+    } catch(e) {
+        cont.innerHTML = `<div class="error-msg">${e.message}</div>`;
+    }
+}
+
+// ── Mi membresía ──────────────────────────────────────────────────────────────
+async function cargarMembresia() {
+    const cont = document.getElementById('membresiaContenido');
+    const tbody = document.getElementById('tablaMembresiasDisp');
+    try {
+        const [memActiva, memDisp] = await Promise.all([
+            apiFetch(`/clientes/${ID_CLIENTE}/membresia`),
+            apiFetch('/membresias')
+        ]);
+
+        // Membresía activa
+        cont.innerHTML = memActiva.length === 0
+            ? `<div class="card"><div class="card-body">
+                <p class="text-muted">No tienes membresía activa. Solicita una de las opciones de abajo.</p>
+               </div></div>`
+            : memActiva.map(m => `
+                <div class="card" style="border-left:4px solid #16a34a;margin-bottom:1rem">
+                    <div class="card-body">
+                        <h3>${m.nombre_membresia}</h3>
+                        <p>Vigencia: ${formatFecha(m.fecha_inicio)} → ${formatFecha(m.fecha_fin)}</p>
+                        <span class="badge badge-green">${m.estado}</span>
+                    </div>
+                </div>`).join('');
+
+        // Membresías disponibles para solicitar
+        tbody.innerHTML = memDisp.map(m => `
+            <tr>
+                <td>${m.nombre_membresia}</td>
+                <td>${formatMoneda(m.precio_membresia)}</td>
+                <td>${m.duracion_dias} días</td>
+                <td>
+                    <button class="btn btn-sm btn-blue"
+                        onclick="abrirSolicitud(${m.id_membresia || 0}, '${m.nombre_membresia}', ${m.duracion_dias})">
+                        Solicitar</button>
+                </td>
+            </tr>`).join('');
+    } catch(e) {
+        cont.innerHTML = `<div class="error-msg">${e.message}</div>`;
+    }
+}
+
+function abrirSolicitud(id_membresia, nombre, duracion_dias) {
+    document.getElementById('idMemSolicitar').value = id_membresia;
+    document.getElementById('nomMemSolicitar').value = nombre;
+    const hoy = new Date();
+    const fin  = new Date(hoy);
+    fin.setDate(fin.getDate() + duracion_dias);
+    document.getElementById('inputFechaIni').value = hoy.toISOString().slice(0,10);
+    document.getElementById('inputFechaFin').value = fin.toISOString().slice(0,10);
+    document.getElementById('modalSolicitar').style.display = 'flex';
+}
+
+async function confirmarSolicitud() {
+    try {
+        await apiFetch('/suscripciones/solicitar', { method: 'POST', body: {
+            id_membresia: document.getElementById('idMemSolicitar').value,
+            fecha_inicio: document.getElementById('inputFechaIni').value,
+            fecha_fin:    document.getElementById('inputFechaFin').value
+        }});
+        cerrarModales();
+        mostrarMensaje('msgHorario', '✅ Solicitud enviada. Espera que el admin la active.', 'success');
+        cargarMembresia();
+    } catch(e) { mostrarMensaje('msgModalSolicitar', e.message, 'error'); }
+}
+
+// ── Top clases ────────────────────────────────────────────────────────────────
+async function cargarTopClases() {
+    const tbody = document.getElementById('tablaTopClases');
+    try {
+        const data = await apiFetch(`/clientes/${ID_CLIENTE}/top-clases`);
+        tbody.innerHTML = data.length === 0
+            ? '<tr><td colspan="2" class="text-muted" style="text-align:center;padding:2rem">Sin historial aún.</td></tr>'
+            : data.map(c => `
+                <tr>
+                    <td>${c.nombre_clase}</td>
+                    <td><span class="badge badge-blue">${c.veces_inscrito} veces</span></td>
+                </tr>`).join('');
+    } catch(e) {
+        tbody.innerHTML = `<tr><td colspan="2" class="error-msg">${e.message}</td></tr>`;
+    }
+}
+
+function cerrarModales() {
+    document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
+}
+
+cargarHorario();
+</script>
+</body>
+</html>

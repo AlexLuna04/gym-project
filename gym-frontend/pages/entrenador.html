@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GymPro — Entrenador</title>
+    <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <span>🏋️ GymPro</span><br>
+            <span class="rol-badge">ENTRENADOR</span>
+        </div>
+        <nav>
+            <a href="#" class="active" onclick="mostrarSeccion('dashboard', event)"><span class="icon">📊</span> Mi Dashboard</a>
+            <a href="#" onclick="mostrarSeccion('clases', event)"><span class="icon">📅</span> Mis Clases</a>
+            <a href="#" onclick="mostrarSeccion('asistencia', event)"><span class="icon">✅</span> Asistencia</a>
+            <a href="#" onclick="mostrarSeccion('rutinas', event)"><span class="icon">💪</span> Rutinas</a>
+            <a href="#" onclick="mostrarSeccion('clientes', event)"><span class="icon">👥</span> Clientes</a>
+        </nav>
+        <div class="sidebar-footer">
+            <div class="user-name" id="nombreUsuario"></div>
+            <button class="btn-logout" id="btnLogout">Cerrar sesión</button>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <!-- DASHBOARD -->
+        <section id="sec-dashboard">
+            <div class="topbar"><h2>Mi Dashboard</h2></div>
+            <div class="stats-grid" id="statsGrid"><div class="loading">Cargando...</div></div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-top:1.5rem">
+                <div class="card">
+                    <div class="card-header"><h3>📅 Próximas clases</h3></div>
+                    <div class="card-body" id="proximasClases"><div class="loading">Cargando...</div></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h3>💪 Mis rutinas</h3></div>
+                    <div class="card-body" id="misRutinasDash"><div class="loading">Cargando...</div></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MIS CLASES -->
+        <section id="sec-clases" style="display:none">
+            <div class="topbar">
+                <h2>Mis Clases</h2>
+                <button class="btn btn-blue" onclick="abrirModalClase()">+ Programar clase</button>
+            </div>
+            <div id="msgClases"></div>
+            <div id="clasesGrid" class="clases-grid"><div class="loading">Cargando...</div></div>
+        </section>
+
+        <!-- ASISTENCIA -->
+        <section id="sec-asistencia" style="display:none">
+            <div class="topbar"><h2>Registrar Asistencia</h2></div>
+            <div class="card">
+                <div class="card-header"><h3>Selecciona una clase</h3></div>
+                <div class="card-body">
+                    <div class="form-group">
+                        <label>Clase programada</label>
+                        <select id="selClaseAsist" onchange="cargarInscritos()">
+                            <option value="">-- Selecciona --</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Fecha de la sesión</label>
+                        <input type="date" id="inputFechaAsist">
+                    </div>
+                    <div id="msgAsistencia"></div>
+                    <div id="listaAsistencia"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- RUTINAS -->
+        <section id="sec-rutinas" style="display:none">
+            <div class="topbar">
+                <h2>Mis Rutinas</h2>
+                <button class="btn btn-blue" onclick="abrirModalRutina()">+ Nueva rutina</button>
+            </div>
+            <div id="msgRutinas"></div>
+            <div id="rutinasGrid" class="clases-grid"><div class="loading">Cargando...</div></div>
+        </section>
+
+        <!-- CLIENTES -->
+        <section id="sec-clientes" style="display:none">
+            <div class="topbar"><h2>Clientes del Gimnasio</h2></div>
+            <div id="msgClientes"></div>
+            <div class="card">
+                <div class="card-body">
+                    <table>
+                        <thead><tr><th>Nombre</th><th>Correo</th><th>Objetivo</th><th>Rutina actual</th><th>Acción</th></tr></thead>
+                        <tbody id="tablaClientes"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<!-- Modal: programar clase -->
+<div class="modal-overlay" id="modalClase" style="display:none">
+    <div class="modal">
+        <h3>Programar Clase</h3>
+        <div id="msgModalClase"></div>
+        <div class="form-group"><label>Tipo de clase</label><select id="selClase"></select></div>
+        <div class="form-group"><label>Sala</label><select id="selSala"></select></div>
+        <div class="form-group"><label>Días (ej: Martes y Jueves)</label><input type="text" id="inputDias" placeholder="Martes y Jueves"></div>
+        <div class="form-group"><label>Hora</label><input type="time" id="inputHora"></div>
+        <div class="form-group"><label>Capacidad máxima</label><input type="number" id="inputCap" value="25"></div>
+        <div style="display:flex;gap:.75rem;margin-top:1rem">
+            <button class="btn btn-blue" style="flex:1" onclick="guardarClase()">Guardar</button>
+            <button class="btn btn-red"  style="flex:1" onclick="cerrarModales()">Cancelar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: nueva rutina -->
+<div class="modal-overlay" id="modalRutina" style="display:none">
+    <div class="modal">
+        <h3>Nueva Rutina</h3>
+        <div id="msgModalRutina"></div>
+        <div class="form-group"><label>ID Rutina</label><input type="number" id="inputIdRut"></div>
+        <div class="form-group"><label>Nombre</label><input type="text" id="inputNomRut" placeholder="Ej: Rutina de fuerza"></div>
+        <div class="form-group">
+            <label>Descripción</label>
+            <textarea id="inputDescRut" rows="3" style="width:100%;padding:.6rem;border:1px solid var(--border);border-radius:var(--radius)"></textarea>
+        </div>
+        <div style="display:flex;gap:.75rem;margin-top:1rem">
+            <button class="btn btn-blue" style="flex:1" onclick="guardarRutina()">Crear</button>
+            <button class="btn btn-red"  style="flex:1" onclick="cerrarModales()">Cancelar</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: asignar rutina a cliente -->
+<div class="modal-overlay" id="modalAsignar" style="display:none">
+    <div class="modal">
+        <h3>Asignar Rutina a Cliente</h3>
+        <div id="msgModalAsignar"></div>
+        <input type="hidden" id="clienteSeleccionado">
+        <p id="clienteNombreLabel" style="font-weight:600;margin-bottom:1rem"></p>
+        <div class="form-group">
+            <label>Selecciona la rutina</label>
+            <select id="selRutinaAsignar"></select>
+        </div>
+        <div style="display:flex;gap:.75rem;margin-top:1rem">
+            <button class="btn btn-blue" style="flex:1" onclick="confirmarAsignacion()">Asignar</button>
+            <button class="btn btn-red"  style="flex:1" onclick="cerrarModales()">Cancelar</button>
+        </div>
+    </div>
+</div>
+
+<script src="../js/api.js"></script>
+<script>
+const usuario   = requireAuth('entrenador');
+const ID_ENT    = usuario ? usuario.id : null;
+// Guarda datos de clases para el selector de asistencia
+let misClasesData = [];
+
+function mostrarSeccion(nombre, e) {
+    if(e) e.preventDefault();
+    document.querySelectorAll('main > section').forEach(s => s.style.display = 'none');
+    document.getElementById('sec-' + nombre).style.display = 'block';
+    document.querySelectorAll('.sidebar nav a').forEach(a => a.classList.remove('active'));
+    if(e) e.target.closest('a').classList.add('active');
+    const fn = { dashboard: cargarDashboard, clases: cargarMisClases,
+                 asistencia: cargarSelectorAsistencia, rutinas: cargarRutinas,
+                 clientes: cargarClientes };
+    if(fn[nombre]) fn[nombre]();
+}
+
+// ── Dashboard ─────────────────────────────────────────────────────────────────
+async function cargarDashboard() {
+    try {
+        const data = await apiFetch('/dashboard/entrenador');
+        misClasesData = data.mis_clases;
+
+        document.getElementById('statsGrid').innerHTML = `
+            <div class="stat-card">
+                <div class="stat-label">Mis clases programadas</div>
+                <div class="stat-value">${data.mis_clases.length}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Mis rutinas creadas</div>
+                <div class="stat-value">${data.mis_rutinas.length}</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Clientes con mis rutinas</div>
+                <div class="stat-value">${data.mis_rutinas.reduce((acc, r) => acc + (r.clientes_asignados || 0), 0)}</div>
+            </div>
+        `;
+
+        document.getElementById('proximasClases').innerHTML = data.mis_clases.length === 0
+            ? '<p class="text-muted">Sin clases programadas.</p>'
+            : data.mis_clases.map(c => `
+                <div style="padding:.6rem 0;border-bottom:1px solid var(--border)">
+                    <strong>${c.nombre_clase}</strong>
+                    <div class="text-muted">${c.dias_clase} a las ${c.hora_clase}</div>
+                    <div class="text-muted">🏠 ${c.nombre_sala} — 👥 ${c.inscritos}/${c.capacidad}</div>
+                </div>`).join('');
+
+        document.getElementById('misRutinasDash').innerHTML = data.mis_rutinas.length === 0
+            ? '<p class="text-muted">Sin rutinas creadas aún.</p>'
+            : data.mis_rutinas.map(r => `
+                <div style="padding:.6rem 0;border-bottom:1px solid var(--border)">
+                    <strong>${r.nombre_rutina}</strong>
+                    <div class="text-muted">${r.clientes_asignados || 0} cliente(s) asignado(s)</div>
+                </div>`).join('');
+    } catch(e) {
+        document.getElementById('statsGrid').innerHTML = `<div class="error-msg">${e.message}</div>`;
+    }
+}
+
+// ── Mis clases ────────────────────────────────────────────────────────────────
+async function cargarMisClases() {
+    const grid = document.getElementById('clasesGrid');
+    try {
+        const data = await apiFetch('/dashboard/entrenador');
+        misClasesData = data.mis_clases;
+        grid.innerHTML = data.mis_clases.length === 0
+            ? '<p class="text-muted">No tienes clases programadas.</p>'
+            : data.mis_clases.map(c => `
+                <div class="clase-card">
+                    <h4>${c.nombre_clase}</h4>
+                    <span class="badge badge-blue">${c.especialidad_clase || 'General'}</span>
+                    <div class="clase-meta">📅 ${c.dias_clase}</div>
+                    <div class="clase-meta">🕐 ${c.hora_clase}</div>
+                    <div class="clase-meta">🏠 ${c.nombre_sala}</div>
+                    <div class="clase-meta">👥 ${c.inscritos}/${c.capacidad} inscritos</div>
+                    <div class="clase-actions">
+                        <button class="btn btn-sm btn-blue"
+                            onclick="irAsistencia(${c.id_clase}, ${c.id_sala}, '${c.dias_clase}', '${c.hora_clase}')">
+                            Tomar asistencia</button>
+                    </div>
+                </div>`).join('');
+    } catch(e) { grid.innerHTML = `<div class="error-msg">${e.message}</div>`; }
+}
+
+function irAsistencia(id_clase, id_sala, dias, hora) {
+    mostrarSeccion('asistencia', null);
+    document.querySelectorAll('.sidebar nav a')[2].classList.add('active');
+    // Pre-seleccionar la clase en el selector
+    setTimeout(() => {
+        const val = `${id_clase}|${id_sala}|${dias}|${hora}`;
+        const sel = document.getElementById('selClaseAsist');
+        for(let i = 0; i < sel.options.length; i++) {
+            if(sel.options[i].value === val) { sel.selectedIndex = i; break; }
+        }
+        cargarInscritos();
+    }, 300);
+}
+
+async function abrirModalClase() {
+    document.getElementById('modalClase').style.display = 'flex';
+    const [clases, salas] = await Promise.all([apiFetch('/clases'), apiFetch('/salas')]);
+    document.getElementById('selClase').innerHTML = clases.map(c =>
+        `<option value="${c.id_clase}">${c.nombre_clase}</option>`).join('');
+    document.getElementById('selSala').innerHTML = salas.map(s =>
+        `<option value="${s.id_sala}">${s.nombre_sala}</option>`).join('');
+}
+
+async function guardarClase() {
+    try {
+        await apiFetch('/clases/programadas', { method: 'POST', body: {
+            id_clase:      document.getElementById('selClase').value,
+            id_sala:       document.getElementById('selSala').value,
+            id_entrenador: ID_ENT,
+            dias_clase:    document.getElementById('inputDias').value,
+            hora_clase:    document.getElementById('inputHora').value,
+            capacidad:     document.getElementById('inputCap').value
+        }});
+        cerrarModales();
+        mostrarMensaje('msgClases', '✅ Clase programada exitosamente.', 'success');
+        cargarMisClases();
+    } catch(e) { mostrarMensaje('msgModalClase', e.message, 'error'); }
+}
+
+// ── Asistencia ────────────────────────────────────────────────────────────────
+async function cargarSelectorAsistencia() {
+    const data = await apiFetch('/dashboard/entrenador');
+    misClasesData = data.mis_clases;
+    const sel = document.getElementById('selClaseAsist');
+    sel.innerHTML = '<option value="">-- Selecciona una clase --</option>' +
+        data.mis_clases.map(c =>
+            `<option value="${c.id_clase}|${c.id_sala}|${c.dias_clase}|${c.hora_clase}">
+                ${c.nombre_clase} — ${c.dias_clase} ${c.hora_clase}
+             </option>`
+        ).join('');
+    // Poner fecha de hoy por defecto
+    document.getElementById('inputFechaAsist').value = new Date().toISOString().slice(0,10);
+}
+
+async function cargarInscritos() {
+    const val = document.getElementById('selClaseAsist').value;
+    const lista = document.getElementById('listaAsistencia');
+    if(!val) { lista.innerHTML = ''; return; }
+
+    const [id_clase, id_sala, dias_clase, hora_clase] = val.split('|');
+    lista.innerHTML = '<div class="loading">Cargando inscritos...</div>';
+    try {
+        const inscritos = await apiFetch(
+            `/asistencia/clase?id_clase=${id_clase}&id_sala=${id_sala}&dias_clase=${encodeURIComponent(dias_clase)}&hora_clase=${encodeURIComponent(hora_clase)}`
+        );
+        if(inscritos.length === 0) {
+            lista.innerHTML = '<p class="text-muted" style="margin-top:1rem">No hay inscritos en esta clase.</p>';
+            return;
+        }
+        lista.innerHTML = `
+            <table style="margin-top:1rem">
+                <thead><tr><th>Cliente</th><th>Estado inscripción</th><th>¿Asistió?</th><th>Acción</th></tr></thead>
+                <tbody>
+                ${inscritos.map(i => `
+                    <tr id="row-${i.id_cliente}">
+                        <td>${i.nombre} ${i.apellido}</td>
+                        <td><span class="badge ${i.estado_inscripcion === 'inscrito' ? 'badge-green' : 'badge-gray'}">${i.estado_inscripcion}</span></td>
+                        <td>
+                            ${i.asistio === null ? '<span class="text-muted">Sin registro</span>'
+                              : i.asistio ? '<span class="badge badge-green">Sí</span>'
+                              : '<span class="badge badge-red">No</span>'}
+                        </td>
+                        <td style="display:flex;gap:.4rem">
+                            <button class="btn btn-sm btn-green"
+                                onclick="registrarAsist(${i.id_cliente}, ${id_clase}, ${id_sala}, '${dias_clase}', '${hora_clase}', true)">✓ Sí</button>
+                            <button class="btn btn-sm btn-red"
+                                onclick="registrarAsist(${i.id_cliente}, ${id_clase}, ${id_sala}, '${dias_clase}', '${hora_clase}', false)">✗ No</button>
+                        </td>
+                    </tr>`).join('')}
+                </tbody>
+            </table>`;
+    } catch(e) { lista.innerHTML = `<div class="error-msg">${e.message}</div>`; }
+}
+
+async function registrarAsist(id_cliente, id_clase, id_sala, dias_clase, hora_clase, asistio) {
+    const fecha = document.getElementById('inputFechaAsist').value || new Date().toISOString().slice(0,10);
+    try {
+        await apiFetch('/asistencia', { method: 'POST', body: {
+            id_cliente, id_clase, id_sala, dias_clase, hora_clase, asistio, fecha_clase: fecha
+        }});
+        mostrarMensaje('msgAsistencia', `✅ Asistencia registrada.`, 'success');
+        cargarInscritos();
+    } catch(e) { mostrarMensaje('msgAsistencia', e.message, 'error'); }
+}
+
+// ── Rutinas ───────────────────────────────────────────────────────────────────
+async function cargarRutinas() {
+    const grid = document.getElementById('rutinasGrid');
+    try {
+        const data = await apiFetch('/rutinas');
+        const mias = data.filter(r => r.entrenador && usuario && r.entrenador.includes(usuario.nombre));
+        const todas = mias.length > 0 ? mias : data; // si no hay filtro exacto muestra todas
+        grid.innerHTML = todas.length === 0
+            ? '<p class="text-muted">No has creado rutinas aún.</p>'
+            : todas.map(r => `
+                <div class="clase-card">
+                    <h4>${r.nombre_rutina}</h4>
+                    <p class="text-muted" style="font-size:.83rem;margin-top:.25rem">${r.descripcion_rutina || 'Sin descripción.'}</p>
+                    <div class="clase-meta">👤 ${r.entrenador}</div>
+                    <div class="clase-actions" style="margin-top:1rem">
+                        <button class="btn btn-sm btn-blue" onclick="abrirAsignar('${r.nombre_rutina}')">Asignar a cliente</button>
+                    </div>
+                </div>`).join('');
+    } catch(e) { grid.innerHTML = `<div class="error-msg">${e.message}</div>`; }
+}
+
+function abrirModalRutina() { document.getElementById('modalRutina').style.display = 'flex'; }
+
+async function guardarRutina() {
+    const id   = document.getElementById('inputIdRut').value;
+    const nom  = document.getElementById('inputNomRut').value.trim();
+    if(!id || !nom) return mostrarMensaje('msgModalRutina', 'ID y nombre son obligatorios.', 'error');
+    try {
+        await apiFetch('/rutinas', { method: 'POST', body: {
+            id_rutina: id,
+            nombre_rutina: nom,
+            descripcion_rutina: document.getElementById('inputDescRut').value,
+            id_entrenador: ID_ENT
+        }});
+        cerrarModales();
+        mostrarMensaje('msgRutinas', '✅ Rutina creada.', 'success');
+        cargarRutinas();
+    } catch(e) { mostrarMensaje('msgModalRutina', e.message, 'error'); }
+}
+
+async function abrirAsignar(nombre_rutina) {
+    document.getElementById('modalAsignar').style.display = 'flex';
+    const [clientes, rutinas] = await Promise.all([apiFetch('/clientes'), apiFetch('/rutinas')]);
+    document.getElementById('selRutinaAsignar').innerHTML = rutinas.map(r =>
+        `<option value="${r.nombre_rutina}" ${r.nombre_rutina === nombre_rutina ? 'selected' : ''}>
+            ${r.nombre_rutina}</option>`).join('');
+    // Reusar el select de clientes
+    if(!document.getElementById('selClienteAsignar')) {
+        const div = document.createElement('div');
+        div.className = 'form-group';
+        div.innerHTML = '<label>Cliente</label><select id="selClienteAsignar"></select>';
+        document.getElementById('selRutinaAsignar').closest('.form-group').after(div);
+    }
+    document.getElementById('selClienteAsignar').innerHTML = clientes.map(c =>
+        `<option value="${c.id_cliente}">${c.nombre} ${c.apellido}</option>`).join('');
+}
+
+async function confirmarAsignacion() {
+    const nombre_rutina = document.getElementById('selRutinaAsignar').value;
+    const id_cliente    = document.getElementById('selClienteAsignar')?.value;
+    if(!id_cliente) return mostrarMensaje('msgModalAsignar', 'Selecciona un cliente.', 'error');
+    try {
+        await apiFetch(`/clientes/${id_cliente}/rutina`, { method: 'PUT', body: { nombre_rutina }});
+        cerrarModales();
+        mostrarMensaje('msgRutinas', '✅ Rutina asignada al cliente.', 'success');
+    } catch(e) { mostrarMensaje('msgModalAsignar', e.message, 'error'); }
+}
+
+// ── Clientes ──────────────────────────────────────────────────────────────────
+async function cargarClientes() {
+    const tbody = document.getElementById('tablaClientes');
+    try {
+        const data = await apiFetch('/clientes');
+        tbody.innerHTML = data.map(c => `
+            <tr>
+                <td>${c.nombre} ${c.apellido}</td>
+                <td>${c.correo}</td>
+                <td>${c.objetivo || '-'}</td>
+                <td>
+                    <button class="btn btn-sm btn-blue" onclick="verRutinaCliente(${c.id_cliente})">Ver rutina</button>
+                </td>
+                <td>
+                    <button class="btn btn-sm btn-green" onclick="abrirAsignar('')">Asignar rutina</button>
+                </td>
+            </tr>`).join('');
+    } catch(e) {
+        tbody.innerHTML = `<tr><td colspan="5" class="error-msg">${e.message}</td></tr>`;
+    }
+}
+
+async function verRutinaCliente(id_cliente) {
+    try {
+        const r = await apiFetch(`/clientes/${id_cliente}/rutina`);
+        alert(r ? `Rutina: ${r.nombre_rutina}\nEntrenador: ${r.entrenador_nombre}\n\n${r.descripcion_rutina || ''}` : 'Este cliente no tiene rutina asignada.');
+    } catch(e) { alert('Error: ' + e.message); }
+}
+
+function cerrarModales() {
+    document.querySelectorAll('.modal-overlay').forEach(m => m.style.display = 'none');
+}
+
+cargarDashboard();
+</script>
+</body>
+</html>
