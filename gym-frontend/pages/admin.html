@@ -209,6 +209,34 @@
     </div>
 </div>
 
+<!-- Modal: agregar equipo a sala -->
+<div class="modal-overlay" id="modalEquipo" style="display:none">
+    <div class="modal">
+        <h3>Agregar Equipo</h3>
+        <div id="msgModalEquipo"></div>
+        <input type="hidden" id="equipoIdSala">
+        <div class="form-group">
+            <label>Sala</label>
+            <input type="text" id="equipoNombreSala" disabled>
+        </div>
+        <div class="form-group">
+            <label>Nombre de la máquina</label>
+            <input type="text" id="inputNomEquipo" placeholder="Ej: Cinta de correr">
+        </div>
+        <div class="form-group">
+            <label>Marca <span style="color:var(--text-muted);font-weight:400">(opcional)</span></label>
+            <input type="text" id="inputMarcaEquipo" placeholder="Ej: Life Fitness">
+        </div>
+        <p class="text-muted" style="font-size:.8rem;margin-bottom:1rem">
+            La fecha de mantenimiento se establece automáticamente como hoy.
+        </p>
+        <div style="display:flex;gap:.75rem">
+            <button class="btn btn-blue" style="flex:1" onclick="guardarEquipo()">Agregar</button>
+            <button class="btn btn-red"  style="flex:1" onclick="cerrarModales()">Cancelar</button>
+        </div>
+    </div>
+</div>
+
 <script src="../js/api.js"></script>
 <script>
 requireAuth('admin');
@@ -430,16 +458,18 @@ async function cargarSuscripciones() {
     try {
         const data = await apiFetch('/suscripciones/pendientes');
         tbody.innerHTML = data.length === 0
-            ? '<tr><td colspan="6" class="text-muted" style="text-align:center;padding:2rem">No hay suscripciones pendientes.</td></tr>'
+            ? '<tr><td colspan="6" class="text-muted" style="text-align:center;padding:2rem">No hay suscripciones pendientes de pago.</td></tr>'
             : data.map(s => `
                 <tr>
                     <td>${s.cliente}</td>
-                    <td>${s.nombre_membresia}</td>
+                    <td>${s.nombre_membresia}<br><small class="text-muted">${formatMoneda(s.precio_membresia)}</small></td>
                     <td>${formatFecha(s.fecha_inicio)}</td>
                     <td>${formatFecha(s.fecha_fin)}</td>
                     <td><span class="badge badge-gray">${s.estado}</span></td>
-                    <td>
-                        <button class="btn btn-sm btn-green" onclick="activar(${s.id_cliente}, ${s.id_membresia})">Activar</button>
+                    <td style="display:flex;gap:.4rem">
+                        <button class="btn btn-sm btn-green"
+                            onclick="activar(${s.id_cliente}, ${s.id_membresia}, ${s.precio_membresia})">
+                            ✓ Activar y cobrar</button>
                     </td>
                 </tr>`).join('');
     } catch(e) {
@@ -447,34 +477,45 @@ async function cargarSuscripciones() {
     }
 }
 
-async function activar(id_cliente, id_membresia) {
+// Activa la suscripción Y registra el pago automáticamente
+async function activar(id_cliente, id_membresia, monto) {
+    if (!confirm(`¿Activar membresía y registrar pago de ${formatMoneda(monto)}?`)) return;
     try {
+        // 1. Activar suscripción con el SP del compañero
         await apiFetch('/suscripciones/activar', { method: 'PUT', body: { id_cliente, id_membresia }});
-        mostrarMensaje('msgSuscripciones', '✅ Suscripción activada.', 'success');
-        cargarSuscripciones();
-    } catch(e) { alert(e.message); }
+        // 2. Registrar el pago automáticamente (id_pago se calcula en el backend)
+        await apiFetch('/pagos', { method: 'POST', body: { id_cliente, id_membresia, monto }});
+        mostrarMensaje('msgSuscripciones', '✅ Suscripción activada y pago registrado.', 'success');
+        setTimeout(() => cargarSuscripciones(), 400);
+    } catch(e) {
+        mostrarMensaje('msgSuscripciones', '❌ ' + e.message, 'error');
+    }
 }
 
+// Expirar: marca como "vencido" todas las suscripciones cuya fecha_fin ya pasó.
+// Útil para limpiar la BD periódicamente. Llama al sp_ExpirarSuscripcion del compañero.
 async function expirarSuscripciones() {
+    if (!confirm('¿Marcar como vencidas todas las suscripciones cuya fecha fin ya pasó?')) return;
     try {
         await apiFetch('/suscripciones/expirar', { method: 'PUT', body: {}});
         mostrarMensaje('msgSuscripciones', '✅ Suscripciones vencidas actualizadas.', 'success');
-        cargarSuscripciones();
     } catch(e) { alert(e.message); }
 }
 
 // ── Pagos ─────────────────────────────────────────────────────────────────────
+// Los pagos se generan automáticamente al activar una suscripción.
+// Este historial muestra todos los pagos registrados usando fpago del compañero.
 async function cargarPagos() {
     const tbody = document.getElementById('tablaPagos');
     try {
         const data = await apiFetch('/pagos');
         tbody.innerHTML = data.length === 0
-            ? '<tr><td colspan="4" class="text-muted" style="text-align:center;padding:2rem">Sin pagos registrados.</td></tr>'
+            ? '<tr><td colspan="4" class="text-muted" style="text-align:center;padding:2rem">Sin pagos registrados. Los pagos se crean al activar una suscripción.</td></tr>'
             : data.map(p => `
                 <tr>
                     <td>${p.cliente}</td>
                     <td>${p.nombre_membresia}</td>
-                    <td>${formatMoneda(p.monto)}</td>
+                    <td><strong>${formatMoneda(p.monto)}</strong></td>
                     <td>${formatFecha(p.fecha_pago)}</td>
                 </tr>`).join('');
     } catch(e) {
@@ -495,15 +536,60 @@ async function cargarSalas() {
                 </div>
                 <div class="card-body">
                     ${s.equipos.length === 0
-                        ? '<p class="text-muted">Sin equipos registrados.</p>'
-                        : `<table><thead><tr><th>Máquina</th><th>Marca</th><th>Último mantenimiento</th></tr></thead>
-                           <tbody>${s.equipos.map(eq =>
-                               `<tr><td>${eq.nombre_maquina}</td><td>${eq.marca||'-'}</td><td>${formatFecha(eq.fecha_mantenimiento)}</td></tr>`
-                           ).join('')}</tbody></table>`
+                        ? '<p class="text-muted" style="margin-bottom:1rem">Sin equipos registrados.</p>'
+                        : `<table style="margin-bottom:1rem">
+                             <thead><tr><th>Máquina</th><th>Marca</th><th>Último mantenimiento</th><th>Acción</th></tr></thead>
+                             <tbody>${s.equipos.map(eq => `
+                               <tr>
+                                 <td>${eq.nombre_maquina}</td>
+                                 <td>${eq.marca || '-'}</td>
+                                 <td>${formatFecha(eq.fecha_mantenimiento)}</td>
+                                 <td>
+                                   <button class="btn btn-sm btn-blue"
+                                     onclick="actualizarMant(${eq.id_equipo})">🔧 Mantenimiento hoy</button>
+                                 </td>
+                               </tr>`).join('')}
+                             </tbody>
+                           </table>`
                     }
+                    <button class="btn btn-sm btn-blue" onclick="abrirModalEquipo(${s.id_sala}, '${s.nombre_sala}')">
+                        + Agregar equipo
+                    </button>
                 </div>
             </div>`).join('');
     } catch(e) { cont.innerHTML = `<div class="error-msg">${e.message}</div>`; }
+}
+
+async function actualizarMant(id_equipo) {
+    try {
+        await apiFetch(`/equipos/${id_equipo}/mantenimiento`, { method: 'PUT', body: {} });
+        mostrarMensaje('msgSuscripciones', '✅ Fecha de mantenimiento actualizada a hoy.', 'success');
+        cargarSalas();
+    } catch(e) { alert(e.message); }
+}
+
+function abrirModalEquipo(id_sala, nombre_sala) {
+    document.getElementById('equipoIdSala').value     = id_sala;
+    document.getElementById('equipoNombreSala').value = nombre_sala;
+    document.getElementById('inputNomEquipo').value   = '';
+    document.getElementById('inputMarcaEquipo').value = '';
+    document.getElementById('modalEquipo').style.display = 'flex';
+}
+
+async function guardarEquipo() {
+    const nombre_maquina = document.getElementById('inputNomEquipo').value.trim();
+    const marca          = document.getElementById('inputMarcaEquipo').value.trim();
+    const id_sala        = document.getElementById('equipoIdSala').value;
+    if (!nombre_maquina) return mostrarMensaje('msgModalEquipo', 'El nombre de la máquina es obligatorio.', 'error');
+    try {
+        await apiFetch('/equipos', { method: 'POST', body: {
+            nombre_maquina, marca, id_sala,
+            fecha_mantenimiento: new Date().toISOString().slice(0,10)
+        }});
+        cerrarModales();
+        mostrarMensaje('msgSuscripciones', '✅ Equipo agregado correctamente.', 'success');
+        setTimeout(() => cargarSalas(), 300);
+    } catch(e) { mostrarMensaje('msgModalEquipo', e.message, 'error'); }
 }
 
 // ── Rutinas ───────────────────────────────────────────────────────────────────

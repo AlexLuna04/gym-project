@@ -1,8 +1,6 @@
-CREATE DATABASE  IF NOT EXISTS `proyectofinal` /*!40100 DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci */ /*!80016 DEFAULT ENCRYPTION='N' */;
-USE `proyectofinal`;
 -- MySQL dump 10.13  Distrib 8.0.45, for Win64 (x86_64)
 --
--- Host: 127.0.0.1    Database: proyectofinal
+-- Host: localhost    Database: proyectofinal
 -- ------------------------------------------------------
 -- Server version	8.0.45
 
@@ -21,9 +19,6 @@ USE `proyectofinal`;
 -- Table structure for table `asistencia`
 --
 
-USE proyectofinal;
-
-
 DROP TABLE IF EXISTS `asistencia`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!50503 SET character_set_client = utf8mb4 */;
@@ -39,9 +34,8 @@ CREATE TABLE `asistencia` (
   PRIMARY KEY (`id_asistencia`),
   KEY `fk_asistencia_inscripcion` (`id_cliente`,`id_clase`,`id_sala`,`dias_clase`,`hora_clase`),
   CONSTRAINT `asistencia_ibfk_1` FOREIGN KEY (`id_cliente`, `id_clase`, `id_sala`, `dias_clase`, `hora_clase`) REFERENCES `inscripcion` (`id_cliente`, `id_clase`, `id_sala`, `dias_clase`, `hora_clase`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
-
 
 --
 -- Dumping data for table `asistencia`
@@ -49,6 +43,7 @@ CREATE TABLE `asistencia` (
 
 LOCK TABLES `asistencia` WRITE;
 /*!40000 ALTER TABLE `asistencia` DISABLE KEYS */;
+INSERT INTO `asistencia` VALUES (1,0,'2026-04-26',1,1,1,'Lunes y Miércoles','07:00:00'),(2,0,'2026-04-26',1,1,1,'Lunes y Miércoles','07:00:00'),(3,1,'2026-04-26',1,1,1,'Lunes y Miércoles','07:00:00'),(4,0,'2026-04-26',1,2,2,'Martes y Jueves','09:00:00');
 /*!40000 ALTER TABLE `asistencia` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -64,7 +59,7 @@ CREATE TABLE `clase` (
   `nombre_clase` varchar(100) DEFAULT NULL,
   `especialidad_clase` varchar(100) DEFAULT NULL,
   PRIMARY KEY (`id_clase`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -73,6 +68,7 @@ CREATE TABLE `clase` (
 
 LOCK TABLES `clase` WRITE;
 /*!40000 ALTER TABLE `clase` DISABLE KEYS */;
+INSERT INTO `clase` VALUES (1,'HIIT Mañana','HIIT'),(2,'Yoga Relajante','Yoga');
 /*!40000 ALTER TABLE `clase` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -105,6 +101,7 @@ CREATE TABLE `clase_programada` (
 
 LOCK TABLES `clase_programada` WRITE;
 /*!40000 ALTER TABLE `clase_programada` DISABLE KEYS */;
+INSERT INTO `clase_programada` VALUES (1,1,'Lunes y Miércoles','07:00:00',25,1),(2,2,'Martes y Jueves','09:00:00',15,1);
 /*!40000 ALTER TABLE `clase_programada` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;
@@ -153,7 +150,7 @@ CREATE TABLE `equipo` (
   PRIMARY KEY (`id_equipo`),
   KEY `id_sala` (`id_sala`),
   CONSTRAINT `equipo_ibfk_1` FOREIGN KEY (`id_sala`) REFERENCES `sala` (`id_sala`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -162,6 +159,7 @@ CREATE TABLE `equipo` (
 
 LOCK TABLES `equipo` WRITE;
 /*!40000 ALTER TABLE `equipo` DISABLE KEYS */;
+INSERT INTO `equipo` VALUES (1,'Cinta de correr','Techno Gym','2026-04-25',1);
 /*!40000 ALTER TABLE `equipo` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -178,7 +176,7 @@ CREATE TABLE `fmembresia` (
   `precio_membresia` decimal(10,2) DEFAULT NULL,
   `duracion_dias` int DEFAULT NULL,
   PRIMARY KEY (`id_membresia`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -187,6 +185,7 @@ CREATE TABLE `fmembresia` (
 
 LOCK TABLES `fmembresia` WRITE;
 /*!40000 ALTER TABLE `fmembresia` DISABLE KEYS */;
+INSERT INTO `fmembresia` VALUES (1,'Mensual',100.00,30),(2,'Trimestral',200000.00,90);
 /*!40000 ALTER TABLE `fmembresia` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -206,7 +205,7 @@ CREATE TABLE `fpago` (
   PRIMARY KEY (`id_pago`),
   KEY `id_cliente` (`id_cliente`,`id_membresia`),
   CONSTRAINT `fpago_ibfk_1` FOREIGN KEY (`id_cliente`, `id_membresia`) REFERENCES `suscripcion` (`id_cliente`, `id_membresia`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -215,6 +214,7 @@ CREATE TABLE `fpago` (
 
 LOCK TABLES `fpago` WRITE;
 /*!40000 ALTER TABLE `fpago` DISABLE KEYS */;
+INSERT INTO `fpago` VALUES (1,100.00,'2026-04-26',3,1);
 /*!40000 ALTER TABLE `fpago` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -245,6 +245,7 @@ CREATE TABLE `inscripcion` (
 
 LOCK TABLES `inscripcion` WRITE;
 /*!40000 ALTER TABLE `inscripcion` DISABLE KEYS */;
+INSERT INTO `inscripcion` VALUES (1,1,1,'Lunes y Miércoles','07:00:00','inscrito'),(1,2,2,'Martes y Jueves','09:00:00','inscrito');
 /*!40000 ALTER TABLE `inscripcion` ENABLE KEYS */;
 UNLOCK TABLES;
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;
@@ -323,7 +324,7 @@ CREATE TABLE `rutinas` (
   PRIMARY KEY (`id_rutina`),
   KEY `id_entrenador` (`id_entrenador`),
   CONSTRAINT `rutinas_ibfk_1` FOREIGN KEY (`id_entrenador`) REFERENCES `uentrenador` (`id_entrenador`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -332,6 +333,7 @@ CREATE TABLE `rutinas` (
 
 LOCK TABLES `rutinas` WRITE;
 /*!40000 ALTER TABLE `rutinas` DISABLE KEYS */;
+INSERT INTO `rutinas` VALUES (1,'Rutina de fuerza','Pesas brazos tres días a la semana',1);
 /*!40000 ALTER TABLE `rutinas` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -347,7 +349,7 @@ CREATE TABLE `sala` (
   `nombre_sala` varchar(100) DEFAULT NULL,
   `ubicacion` varchar(150) DEFAULT NULL,
   PRIMARY KEY (`id_sala`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -356,6 +358,7 @@ CREATE TABLE `sala` (
 
 LOCK TABLES `sala` WRITE;
 /*!40000 ALTER TABLE `sala` DISABLE KEYS */;
+INSERT INTO `sala` VALUES (1,'Sala Principal','Planta baja'),(2,'Sala de Yoga','Segundo piso');
 /*!40000 ALTER TABLE `sala` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -385,6 +388,7 @@ CREATE TABLE `suscripcion` (
 
 LOCK TABLES `suscripcion` WRITE;
 /*!40000 ALTER TABLE `suscripcion` DISABLE KEYS */;
+INSERT INTO `suscripcion` VALUES (1,1,'2026-04-23','2026-05-23','activo'),(3,1,'2026-04-26','2026-05-26','activo'),(4,2,'2026-04-26','2026-07-25','pendiente pago');
 /*!40000 ALTER TABLE `suscripcion` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -407,7 +411,7 @@ CREATE TABLE `ucliente` (
   PRIMARY KEY (`id_cliente`),
   KEY `id_rutina` (`id_rutina`),
   CONSTRAINT `ucliente_ibfk_1` FOREIGN KEY (`id_rutina`) REFERENCES `rutinas` (`id_rutina`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -416,6 +420,7 @@ CREATE TABLE `ucliente` (
 
 LOCK TABLES `ucliente` WRITE;
 /*!40000 ALTER TABLE `ucliente` DISABLE KEYS */;
+INSERT INTO `ucliente` VALUES (1,'María','García','maria@gym.com','$2a$10$YsMgMg9XNVnRwxK0a0tbC.osoOztz4wWRfq3YNnkA.0nF3juYobsm','Bajar de peso',NULL,1),(2,'Pedro','Sin Membresia','pedro@gym.com','$2a$10$eBoRVKNQYo5LLVZMj1ldduNey78yExmtiiJMRyL0jUBwBcX3DMG4.',NULL,NULL,NULL),(3,'Mara','Moyano','mara@gym.com','$2a$10$eKNrhz/l/Agn9P2h9obclePPbpBEbW53R2lCXlqoL3tHvE1wOFVyu','Bajar de peso',NULL,NULL),(4,'Julio','César','julio@gym.com','$2a$10$gY010V3xfuods94y96GYVeIRe1HbwbPlFp45WjSYeQya3W6YDXOcK','Ganar músculo',NULL,NULL);
 /*!40000 ALTER TABLE `ucliente` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -433,7 +438,7 @@ CREATE TABLE `uentrenador` (
   `correo` varchar(150) DEFAULT NULL,
   `especialidad` varchar(100) DEFAULT NULL,
   PRIMARY KEY (`id_entrenador`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -442,24 +447,38 @@ CREATE TABLE `uentrenador` (
 
 LOCK TABLES `uentrenador` WRITE;
 /*!40000 ALTER TABLE `uentrenador` DISABLE KEYS */;
+INSERT INTO `uentrenador` VALUES (1,'Carlos','López','carlos@gym.com','HIIT y Yoga'),(2,'Juan','López','juan@gym.com','HIIT y Yoga');
 /*!40000 ALTER TABLE `uentrenador` ENABLE KEYS */;
 UNLOCK TABLES;
 
--- ============================================================
--- TABLA DE LOGIN para entrenadores y admins
--- (ucliente ya tiene correo+password, los clientes no la necesitan)
--- ============================================================
-CREATE TABLE IF NOT EXISTS usuario_app (
-    id_usuario_app INT AUTO_INCREMENT PRIMARY KEY,
-    correo         VARCHAR(150) NOT NULL UNIQUE,
-    password       VARCHAR(255) NOT NULL,         -- bcrypt
-    rol            ENUM('entrenador','admin') NOT NULL,
-    id_referencia  INT NOT NULL,   -- id_entrenador, o 0 si es admin puro
-    created_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
+--
+-- Table structure for table `usuario_app`
+--
 
-INSERT IGNORE INTO usuario_app (correo, password, rol, id_referencia)
-VALUES ('admin@gym.com', '$2b$10$placeholder', 'admin', 0);
+DROP TABLE IF EXISTS `usuario_app`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `usuario_app` (
+  `id_usuario_app` int NOT NULL AUTO_INCREMENT,
+  `correo` varchar(150) NOT NULL,
+  `password` varchar(255) NOT NULL,
+  `rol` enum('entrenador','admin') NOT NULL,
+  `id_referencia` int NOT NULL,
+  `created_at` timestamp NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id_usuario_app`),
+  UNIQUE KEY `correo` (`correo`)
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `usuario_app`
+--
+
+LOCK TABLES `usuario_app` WRITE;
+/*!40000 ALTER TABLE `usuario_app` DISABLE KEYS */;
+INSERT INTO `usuario_app` VALUES (1,'admin@gym.com','$2b$10$placeholder','admin',0,'2026-04-24 18:30:04'),(2,'admin1@gym.com','$2a$10$jKnXHadIZY0uldQP1n1tx.FW4/4JFCE2iq88bqZmUVTsL9mQu6gom','admin',0,'2026-04-24 19:22:23'),(3,'carlos@gym.com','$2a$10$4V0phy6G/y2LRjM/U4iPFO9.r46jLZz3c/I6KoUfhbXF92FpDWZdq','entrenador',1,'2026-04-24 19:28:00'),(4,'juan@gym.com','$2a$10$xPWc4mpwUeRN/F.RL4mZTOJnaujqe3OSpOtzh.8c3DlT5J.9fghkq','entrenador',2,'2026-04-26 02:28:05');
+/*!40000 ALTER TABLE `usuario_app` ENABLE KEYS */;
+UNLOCK TABLES;
 
 --
 -- Temporary view structure for view `vista_clases_populares`
@@ -1560,4 +1579,4 @@ DELIMITER ;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-04-22 17:47:47
+-- Dump completed on 2026-04-26 16:56:36

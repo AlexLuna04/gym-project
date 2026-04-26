@@ -124,11 +124,13 @@ const expirarSuscripciones = async (req, res) => {
 const getSuscripcionesPendientes = async (req, res) => {
     try {
         const [rows] = await db.query(`
-            SELECT s.id_cliente, CONCAT(uc.nombre,' ',uc.apellido) AS cliente,
-                   m.nombre_membresia, s.fecha_inicio, s.fecha_fin, s.estado
+            SELECT s.id_cliente, s.id_membresia,
+                   CONCAT(uc.nombre,' ',uc.apellido) AS cliente,
+                   m.nombre_membresia, m.precio_membresia,
+                   s.fecha_inicio, s.fecha_fin, s.estado
             FROM suscripcion s
-            JOIN ucliente  uc ON s.id_cliente  = uc.id_cliente
-            JOIN fmembresia m ON s.id_membresia = m.id_membresia
+            JOIN ucliente   uc ON s.id_cliente  = uc.id_cliente
+            JOIN fmembresia m  ON s.id_membresia = m.id_membresia
             WHERE s.estado = 'pendiente pago'
             ORDER BY s.fecha_inicio
         `);
@@ -141,16 +143,18 @@ const getSuscripcionesPendientes = async (req, res) => {
 // ─── PAGOS ────────────────────────────────────────────────────────────────────
 
 // POST /api/pagos  — usa sp_InsertarPago (admin)
-// NOTA: fpago tiene FK hacia suscripcion(id_cliente, id_membresia)
-// así que solo se puede registrar un pago si la suscripción existe
+// El id_pago se genera automáticamente con MAX(id_pago)+1
+// La FK de fpago requiere que la suscripción ya exista (activa o pendiente)
 const registrarPago = async (req, res) => {
-    const { id_pago, monto, fecha_pago, id_cliente, id_membresia } = req.body;
-    if (!id_pago || !monto || !id_cliente || !id_membresia)
+    const { monto, fecha_pago, id_cliente, id_membresia } = req.body;
+    if (!monto || !id_cliente || !id_membresia)
         return res.status(400).json({ error: 'Faltan datos del pago.' });
     try {
+        // Calcular próximo id_pago (sp_InsertarPago lo requiere manual)
+        const [[{ next_id }]] = await db.query('SELECT COALESCE(MAX(id_pago), 0) + 1 AS next_id FROM fpago');
         await db.query('CALL sp_InsertarPago(?, ?, ?, ?, ?)',
-            [id_pago, monto, fecha_pago || new Date().toISOString().slice(0,10), id_cliente, id_membresia]);
-        res.status(201).json({ mensaje: 'Pago registrado.' });
+            [next_id, monto, fecha_pago || new Date().toISOString().slice(0,10), id_cliente, id_membresia]);
+        res.status(201).json({ mensaje: 'Pago registrado.', id_pago: next_id });
     } catch (err) {
         console.error(err);
         res.status(500).json({ error: err.sqlMessage || 'Error al registrar pago.' });

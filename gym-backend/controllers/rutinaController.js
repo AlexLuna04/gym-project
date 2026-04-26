@@ -118,14 +118,16 @@ const eliminarSala = async (req, res) => {
 // ─── EQUIPOS ──────────────────────────────────────────────────────────────────
 
 // POST /api/equipos  — usa sp_InsertarEquipo (admin)
+// El id_equipo se calcula automáticamente
 const crearEquipo = async (req, res) => {
-    const { id_equipo, nombre_maquina, marca, fecha_mantenimiento, id_sala } = req.body;
-    if (!id_equipo || !nombre_maquina || !id_sala)
-        return res.status(400).json({ error: 'id_equipo, nombre_maquina e id_sala requeridos.' });
+    const { nombre_maquina, marca, fecha_mantenimiento, id_sala } = req.body;
+    if (!nombre_maquina || !id_sala)
+        return res.status(400).json({ error: 'nombre_maquina e id_sala requeridos.' });
     try {
+        const [[{ next_id }]] = await db.query('SELECT COALESCE(MAX(id_equipo), 0) + 1 AS next_id FROM equipo');
         await db.query('CALL sp_InsertarEquipo(?, ?, ?, ?, ?)',
-            [id_equipo, nombre_maquina, marca || null, fecha_mantenimiento || null, id_sala]);
-        res.status(201).json({ mensaje: 'Equipo agregado.' });
+            [next_id, nombre_maquina, marca || null, fecha_mantenimiento || null, id_sala]);
+        res.status(201).json({ mensaje: 'Equipo agregado.', id_equipo: next_id });
     } catch (err) {
         res.status(500).json({ error: err.sqlMessage || 'Error al agregar equipo.' });
     }
