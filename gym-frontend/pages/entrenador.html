@@ -277,8 +277,11 @@ async function guardarClase() {
         }});
         cerrarModales();
         mostrarMensaje('msgClases', '✅ Clase programada exitosamente.', 'success');
-        cargarMisClases();
-    } catch(e) { mostrarMensaje('msgModalClase', e.message, 'error'); }
+        setTimeout(() => cargarMisClases(), 300);
+    } catch(e) {
+        // El trigger muestra su mensaje directamente en el modal sin cerrarlo
+        mostrarMensaje('msgModalClase', '❌ ' + e.message, 'error');
+    }
 }
 
 // ── Asistencia ────────────────────────────────────────────────────────────────

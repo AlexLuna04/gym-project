@@ -154,16 +154,34 @@ const cancelarInscripcion = async (req, res) => {
 // ─── ASISTENCIA ───────────────────────────────────────────────────────────────
 
 // POST /api/asistencia  — registrar asistencia (entrenador/admin)
+// Primero intenta actualizar; si no existe fila, inserta una nueva
 const marcarAsistencia = async (req, res) => {
     const { id_cliente, id_clase, id_sala, dias_clase, hora_clase, asistio, fecha_clase } = req.body;
+    const fecha = fecha_clase || new Date().toISOString().slice(0, 10);
+    const valor = asistio ? 1 : 0;
     try {
-        await db.query(
-            `INSERT INTO asistencia (asistio, fecha_clase, id_cliente, id_clase, id_sala, dias_clase, hora_clase)
-             VALUES (?, ?, ?, ?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE asistio = VALUES(asistio)`,
-            [asistio ? 1 : 0, fecha_clase || new Date().toISOString().slice(0,10),
-             id_cliente, id_clase, id_sala, dias_clase, hora_clase]
+        // Buscar si ya existe un registro para este cliente+clase+fecha
+        const [existe] = await db.query(
+            `SELECT id_asistencia FROM asistencia
+             WHERE id_cliente = ? AND id_clase = ? AND id_sala = ?
+               AND dias_clase = ? AND hora_clase = ? AND fecha_clase = ?`,
+            [id_cliente, id_clase, id_sala, dias_clase, hora_clase, fecha]
         );
+
+        if (existe.length > 0) {
+            // Ya existe → actualizar
+            await db.query(
+                'UPDATE asistencia SET asistio = ? WHERE id_asistencia = ?',
+                [valor, existe[0].id_asistencia]
+            );
+        } else {
+            // No existe → insertar
+            await db.query(
+                `INSERT INTO asistencia (asistio, fecha_clase, id_cliente, id_clase, id_sala, dias_clase, hora_clase)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)`,
+                [valor, fecha, id_cliente, id_clase, id_sala, dias_clase, hora_clase]
+            );
+        }
         res.json({ mensaje: 'Asistencia registrada.' });
     } catch (err) {
         console.error(err);

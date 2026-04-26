@@ -48,12 +48,15 @@ async function apiFetch(endpoint, opciones = {}) {
     const data = await res.json();
 
     if (res.status === 401 || res.status === 403) {
-        // Token expirado o inválido → logout automático
         logout();
         return null;
     }
     if (!res.ok) {
-        throw new Error(data.error || 'Error desconocido.');
+        // Extraer mensaje de error de forma segura (puede venir de trigger o del backend)
+        const msg = typeof data.error === 'string'
+            ? data.error
+            : (data.message || data.sqlMessage || 'Error desconocido.');
+        throw new Error(msg);
     }
     return data;
 }

@@ -108,12 +108,3 @@ router.put('/equipos/:id/mantenimiento',  verificarToken, soloRol('admin'), ruti
 router.delete('/equipos/:id',             verificarToken, soloRol('admin'), rutinas.eliminarEquipo);
 
 module.exports = router;
-
-// Token admin
-// eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MCwiaWRfdXN1YXJpb19hcHAiOjIsIm5vbWJyZSI6IkFkbWluIiwiY29ycmVvIjoiYWRtaW4xQGd5bS5jb20iLCJyb2wiOiJhZG1pbiIsImlhdCI6MTc3NzA1ODU1OSwiZXhwIjoxNzc3MTQ0OTU5fQ.Aa5qg0xwnw3HD0qSTsg1Eb4O1CgeR-utpGV5D53_skI
-
-// Token cliente
-// eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MSwibm9tYnJlIjoiTWFyw61hIiwiY29ycmVvIjoibWFyaWFAZ3ltLmNvbSIsInJvbCI6ImNsaWVudGUiLCJpYXQiOjE3NzcwNTg5ODQsImV4cCI6MTc3NzE0NTM4NH0.JOP3U8YwRYsQMiNEpbsP37Rg8bWAs8OQME35yhaDv80
-
-// Token cliente sin membresia
-// eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6Miwibm9tYnJlIjoiUGVkcm8iLCJjb3JyZW8iOiJwZWRyb0BneW0uY29tIiwicm9sIjoiY2xpZW50ZSIsImlhdCI6MTc3NzA1OTQyNSwiZXhwIjoxNzc3MTQ1ODI1fQ.ntSlnWMW5uW7Itpbt1GErJY063lSCbXNLEUdn6lSEZk

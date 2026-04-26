@@ -372,9 +372,12 @@ async function guardarClase() {
             capacidad:     document.getElementById('inputCap').value
         }});
         cerrarModales();
-        mostrarMensaje('msgClases', '✅ Clase programada.', 'success');
-        cargarClases();
-    } catch(e) { mostrarMensaje('msgModalClase', e.message, 'error'); }
+        mostrarMensaje('msgClases', '✅ Clase programada correctamente.', 'success');
+        setTimeout(() => cargarClases(), 300);
+    } catch(e) {
+        // Mostrar error del trigger directamente en el modal (no cerrarlo)
+        mostrarMensaje('msgModalClase', '❌ ' + e.message, 'error');
+    }
 }
 
 async function eliminarClase(id_clase, id_sala, dias, hora) {

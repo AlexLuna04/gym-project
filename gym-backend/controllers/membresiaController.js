@@ -6,10 +6,13 @@ const db = require('../config/db');
 
 // ─── MEMBRESÍAS ───────────────────────────────────────────────────────────────
 
-// GET /api/membresias  — usa vista_membresias_disponibles
+// GET /api/membresias  — incluye id_membresia para que el cliente pueda solicitarlas
+// Usa la tabla directa porque vista_membresias_disponibles no incluye el id
 const getMembresias = async (req, res) => {
     try {
-        const [rows] = await db.query('SELECT * FROM vista_membresias_disponibles');
+        const [rows] = await db.query(
+            'SELECT id_membresia, nombre_membresia, precio_membresia, duracion_dias FROM fmembresia ORDER BY precio_membresia'
+        );
         res.json(rows);
     } catch (err) {
         res.status(500).json({ error: 'Error al obtener membresías.' });

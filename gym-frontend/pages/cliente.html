@@ -157,9 +157,12 @@ async function inscribirse(id_clase, id_sala, dias_clase, hora_clase) {
     try {
         await apiFetch('/inscripciones', { method: 'POST', body: { id_clase, id_sala, dias_clase, hora_clase } });
         mostrarMensaje('msgHorario', '✅ ¡Inscripción exitosa!', 'success');
-        cargarHorario();
+        // Recargar DESPUÉS de 500ms para que el mensaje se vea antes de que la lista cambie
+        setTimeout(() => cargarHorario(), 500);
     } catch(e) {
+        // El error viene del trigger de MySQL — mostrarlo en rojo claramente
         mostrarMensaje('msgHorario', '❌ ' + e.message, 'error');
+        // NO recargar — dejar el error visible
     }
 }
 
