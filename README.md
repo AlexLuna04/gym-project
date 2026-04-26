@@ -31,7 +31,7 @@ proyecto/
 │   ├── server.js                  ← Punto de entrada del servidor
 │   ├── package.json               ← Dependencias Node.js
 │   ├── .env                       ← Variables de entorno (configurar antes de correr)
-│   ├── database_extension.sql     ← SQL adicional (ejecutar después del script principal)
+│   ├── database.sql               ← Script completo de la BD (procedures, triggers, vistas) + datos
 │   ├── config/
 │   │   └── db.js                  ← Conexión MySQL con driver mysql2
 │   ├── middleware/
@@ -47,15 +47,13 @@ proyecto/
 │       └── dashboardController.js ← Estadísticas usando vistas SQL
 │
 ├── gym-frontend/
-│   ├── index.html                 ← Login + registro de cliente
-│   ├── css/styles.css
-│   ├── js/api.js                  ← Funciones compartidas (fetch, auth, utils)
-│   └── pages/
-│       ├── admin.html             ← Panel administrador
-│       ├── entrenador.html        ← Panel entrenador
-│       └── cliente.html           ← Panel cliente
-│
-└── script.sql                     ← Script completo de la BD (procedures, triggers, vistas)
+    ├── index.html                 ← Login + registro de cliente
+    ├── css/styles.css
+    ├── js/api.js                  ← Funciones compartidas (fetch, auth, utils)
+    └── pages/
+        ├── admin.html             ← Panel administrador
+        ├── entrenador.html        ← Panel entrenador
+        └── cliente.html           ← Panel cliente
 ```
 
 ---
@@ -63,16 +61,10 @@ proyecto/
 ## Paso 1 — Configurar la base de datos en MySQL Workbench
 
 1. Abre **MySQL Workbench** y conéctate a tu servidor local (`root@localhost`).
-2. Ve a **File → Open SQL Script** y abre el archivo `script.sql`.
+2. Ve a **File → Open SQL Script** y abre el archivo `database.sql`.
 3. Ejecuta todo el script con el botón de rayo (**⚡**) o `Ctrl+Shift+Enter`.
 4. Verifica en el panel izquierdo que aparece la base de datos **proyectofinal** con todas sus tablas, vistas y procedures.
-5. Ahora abre el archivo `gym-backend/database_extension.sql` y ejecútalo también. Este agrega `AUTO_INCREMENT` a las tablas y crea la tabla `usuario_app` necesaria para el login de entrenadores y administradores.
 
-> **Importante:** si aparece el error `Failed to add the foreign key constraint` en la tabla `asistencia`, ejecuta primero este bloque en Workbench antes de correr el script:
-> ```sql
-> DROP TABLE IF EXISTS asistencia;
-> ```
-> Luego ejecuta el script completo nuevamente.
 
 ---
 
