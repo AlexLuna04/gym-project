@@ -72,19 +72,29 @@ const getClasesProgramadas = async (req, res) => {
     }
 };
 
-// POST /api/clases/programadas  — usa sp_InsertarClaseProgramada
-// El trigger tg_ValidarChoqueHorarioEntrenador se dispara automáticamente en MySQL
+// POST /api/clases/programadas
 const crearClaseProgramada = async (req, res) => {
     const { id_clase, id_sala, dias_clase, hora_clase, capacidad, id_entrenador } = req.body;
     if (!id_clase || !id_sala || !dias_clase || !hora_clase || !id_entrenador)
         return res.status(400).json({ error: 'Todos los campos son obligatorios.' });
     try {
+        // ── Validación: conflicto de horario del entrenador (replica el trigger) ─
+        const [conflicto] = await db.query(
+            `SELECT id_clase FROM clase_programada
+             WHERE id_entrenador = ? AND dias_clase = ? AND hora_clase = ?`,
+            [id_entrenador, dias_clase, hora_clase]
+        );
+        if (conflicto.length > 0) {
+            return res.status(409).json({
+                error: 'Error: El entrenador ya tiene otra clase programada en ese horario.'
+            });
+        }
+
         await db.query('CALL sp_InsertarClaseProgramada(?, ?, ?, ?, ?, ?)',
             [id_clase, id_sala, dias_clase, hora_clase, capacidad || 25, id_entrenador]);
         res.status(201).json({ mensaje: 'Clase programada creada.' });
     } catch (err) {
         console.error(err);
-        // El trigger devuelve un mensaje legible cuando hay conflicto de horario
         res.status(409).json({ error: err.sqlMessage || 'Error al crear clase programada.' });
     }
 };
@@ -111,29 +121,59 @@ const inscribirse = async (req, res) => {
     const { id_sala, id_clase, dias_clase, hora_clase } = req.body;
     const id_cliente = req.usuario.id;
 
-    // Log para diagnóstico
-    console.log('📋 Inscripción recibida:', { id_cliente, id_sala, id_clase, dias_clase, hora_clase });
-
     if (!id_sala || !id_clase || !dias_clase || !hora_clase)
         return res.status(400).json({ error: 'Faltan datos de la clase.' });
 
     try {
-        // Verificar suscripción antes de llamar al SP (para diagnóstico)
+        // ── Validación 1: membresía activa (replica lógica del trigger) ─────
         const [suscr] = await db.query(
-            `SELECT estado, fecha_inicio, fecha_fin FROM suscripcion
+            `SELECT estado FROM suscripcion
              WHERE id_cliente = ? AND estado = 'activo'
                AND CURDATE() BETWEEN fecha_inicio AND fecha_fin`,
             [id_cliente]
         );
-        console.log('🎫 Suscripción activa encontrada:', suscr);
+        if (suscr.length === 0) {
+            return res.status(409).json({
+                error: 'Error: El cliente no tiene una membresía activa para inscribirse a clases.'
+            });
+        }
 
+        // ── Validación 2: capacidad disponible (replica lógica del trigger) ─
+        const [cap] = await db.query(
+            `SELECT capacidad FROM clase_programada
+             WHERE id_clase = ? AND id_sala = ? AND dias_clase = ? AND hora_clase = ?`,
+            [id_clase, id_sala, dias_clase, hora_clase]
+        );
+        const [inscritos] = await db.query(
+            `SELECT COUNT(*) AS total FROM inscripcion
+             WHERE id_clase = ? AND id_sala = ? AND dias_clase = ? AND hora_clase = ?
+               AND estado_inscripcion = 'inscrito'`,
+            [id_clase, id_sala, dias_clase, hora_clase]
+        );
+        if (cap.length > 0 && inscritos[0].total >= cap[0].capacidad) {
+            return res.status(409).json({
+                error: 'Error: La clase ha alcanzado su capacidad máxima.'
+            });
+        }
+
+        // ── Verificar que no esté ya inscrito ─────────────────────────────
+        const [yaInscrito] = await db.query(
+            `SELECT id_cliente FROM inscripcion
+             WHERE id_cliente = ? AND id_clase = ? AND id_sala = ?
+               AND dias_clase = ? AND hora_clase = ? AND estado_inscripcion = 'inscrito'`,
+            [id_cliente, id_clase, id_sala, dias_clase, hora_clase]
+        );
+        if (yaInscrito.length > 0) {
+            return res.status(409).json({ error: 'Ya estás inscrito en esta clase.' });
+        }
+
+        // ── Ejecutar el SP (triggers también validan en MySQL) ────────────
         await db.query('CALL sp_InscribirseClase(?, ?, ?, ?, ?)',
             [id_cliente, id_sala, id_clase, dias_clase, hora_clase]);
 
-        console.log('✅ Inscripción exitosa');
         res.status(201).json({ mensaje: 'Inscripción exitosa.' });
     } catch (err) {
-        console.error('❌ Error inscripción:', err.sqlMessage || err.message);
+        console.error('Error inscripción:', err.sqlMessage || err.message);
         res.status(409).json({ error: err.sqlMessage || 'Error al inscribirse.' });
     }
 };
