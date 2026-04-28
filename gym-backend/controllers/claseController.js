@@ -111,15 +111,29 @@ const inscribirse = async (req, res) => {
     const { id_sala, id_clase, dias_clase, hora_clase } = req.body;
     const id_cliente = req.usuario.id;
 
+    // Log para diagnóstico
+    console.log('📋 Inscripción recibida:', { id_cliente, id_sala, id_clase, dias_clase, hora_clase });
+
     if (!id_sala || !id_clase || !dias_clase || !hora_clase)
         return res.status(400).json({ error: 'Faltan datos de la clase.' });
+
     try {
+        // Verificar suscripción antes de llamar al SP (para diagnóstico)
+        const [suscr] = await db.query(
+            `SELECT estado, fecha_inicio, fecha_fin FROM suscripcion
+             WHERE id_cliente = ? AND estado = 'activo'
+               AND CURDATE() BETWEEN fecha_inicio AND fecha_fin`,
+            [id_cliente]
+        );
+        console.log('🎫 Suscripción activa encontrada:', suscr);
+
         await db.query('CALL sp_InscribirseClase(?, ?, ?, ?, ?)',
             [id_cliente, id_sala, id_clase, dias_clase, hora_clase]);
+
+        console.log('✅ Inscripción exitosa');
         res.status(201).json({ mensaje: 'Inscripción exitosa.' });
     } catch (err) {
-        console.error(err);
-        // Los triggers devuelven mensajes de error claros en sqlMessage
+        console.error('❌ Error inscripción:', err.sqlMessage || err.message);
         res.status(409).json({ error: err.sqlMessage || 'Error al inscribirse.' });
     }
 };
